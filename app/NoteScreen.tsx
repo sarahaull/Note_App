@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { router } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -6,6 +7,7 @@ import {
   Dimensions,
   Easing,
   FlatList,
+  ImageBackground,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -14,18 +16,16 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  ImageBackground, // ✅ Tambahkan import ini
 } from 'react-native';
-import { router } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
-// --- KONFIGURASI SIMBOL JATUH ESTETIK ---
+
 const ESTHETIC_SYMBOLS = ['✦', '✧', '✿', '♡', '✷', '✶', '❀', '·'];
-const PALETTE_COLORS = ['#CD5782', '#DCD3AA']; // Wild Raspberry & Sugar Cookie
+const PALETTE_COLORS = ['#CD5782', '#DCD3AA']; 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
-// --- KOMPONEN HUJAN SIMBOL ESTETIK ---
+
 const FallingEmojis = () => {
   const [particles, setParticles] = useState<Array<{
     x: Animated.Value;
@@ -330,19 +330,19 @@ export default function NoteScreen() {
   );
 
   return (
-    // ✅ Ganti View utama dengan ImageBackground
+    
     <ImageBackground 
-      // ⚠️ Ganti 'bg_coquette.jpg' dengan nama file gambar kamu yang ada di folder assets
+      
       source={require('../assets/images/cihuy.jpg')} 
       style={styles.mainContainer} 
       resizeMode="cover"
     >
-      {/* ✅ Tambahkan Overlay putih transparan agar konten terbaca jelas */}
+      
       <View style={styles.overlayContainer} />
 
-      {/* CONTENT UI */}
+     
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {/* Header Premium dengan Nama User */}
+        
         <View style={styles.header}>
           <View style={styles.userInfoRow}>
             <View style={styles.userAvatar}>
@@ -358,7 +358,7 @@ export default function NoteScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* FORM TAMBAH CATATAN (Inline) */}
+        
         <View style={styles.form}>
           <Text style={styles.formTitle}>➕ Tambah Catatan Baru</Text>
           <TextInput

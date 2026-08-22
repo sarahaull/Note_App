@@ -12,10 +12,11 @@ import {
   Dimensions,
   Animated,
   Easing,
-  ImageBackground, // ✅ Tambahkan ini
+  ImageBackground,
 } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
+import { useTodoStore } from "../store/useTodoStore"; // ✅ Import store
 
 // --- PALET WARNA COQUETTE ---
 const COLORS = {
@@ -139,10 +140,18 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
+  const loadTodos = useTodoStore((state) => state.loadTodos); // ✅ Ambil fungsi loadTodos
 
   const handleAuth = async () => {
+    // ✅ Validasi email yang lebih baik
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email.trim() || !password.trim()) {
       Alert.alert("Data belum lengkap", "Email dan password wajib diisi.");
+      return;
+    }
+
+    if (!emailRegex.test(email.trim())) {
+      Alert.alert("Email tidak valid", "Masukkan alamat email yang benar.");
       return;
     }
 
@@ -164,10 +173,16 @@ export default function LoginScreen() {
 
         if (data.session) {
           Alert.alert("Berhasil", "Akun berhasil dibuat.");
-          router.replace("/NoteScreen");
+          // ✅ Muat todo setelah registrasi berhasil
+          await loadTodos();
+          router.replace("/HomeScreen"); // ✅ Redirect ke HomeScreen
         } else {
-          Alert.alert("Registrasi Berhasil", "Silakan cek email untuk konfirmasi akun.");
+          Alert.alert(
+            "Registrasi Berhasil", 
+            "Silakan cek email untuk konfirmasi akun sebelum login."
+          );
           setIsRegister(false);
+          setPassword(""); // Bersihkan password
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -175,10 +190,21 @@ export default function LoginScreen() {
           password,
         });
 
-        if (error) throw error;
+        if (error) {
+          // ✅ Pesan error yang lebih ramah
+          if (error.message.includes("Invalid login credentials")) {
+            throw new Error("Email atau password salah. Silakan coba lagi.");
+          } else if (error.message.includes("Email not confirmed")) {
+            throw new Error("Email belum dikonfirmasi. Cek kotak masukmu.");
+          } else {
+            throw error;
+          }
+        }
 
         if (data.session) {
-          router.replace("/NoteScreen");
+          // ✅ Muat todo dari Supabase setelah login berhasil
+          await loadTodos();
+          router.replace("/HomeScreen"); // ✅ Redirect ke HomeScreen
         }
       }
     } catch (error: any) {
@@ -189,18 +215,12 @@ export default function LoginScreen() {
   };
 
   return (
-    // ✅ GANTI View utama dengan ImageBackground
     <ImageBackground 
-      // ⚠️ GANTI 'bg_coquette.jpg' dengan nama file gambar kamu yang ada di folder assets
       source={require('../assets/images/bg.jpg')} 
       style={styles.mainContainer} 
       resizeMode="cover"
     >
-      
-      {/* ✅ Tambahkan Overlay transparan agar teks & tombol tetap terlihat jelas */}
       <View style={styles.overlayContainer}>
-        
-        {/* CONTENT UI */}
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           
           <View style={styles.card}>
@@ -211,7 +231,6 @@ export default function LoginScreen() {
 
             <Text style={styles.icon}>📔</Text>
             
-            {/* ✨ JUDUL DENGAN FONT TULISAN SAMBUNG */}
             <Text style={styles.title}>PetalNotes</Text>
             
             <Text style={styles.subtitle}>
@@ -227,6 +246,7 @@ export default function LoginScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              editable={!loading}
             />
 
             <TextInput
@@ -236,12 +256,14 @@ export default function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              editable={!loading}
             />
 
             <TouchableOpacity
               style={styles.button}
               onPress={handleAuth}
               disabled={loading}
+              activeOpacity={0.7}
             >
               {loading ? (
                 <ActivityIndicator color="#FFFFFF" />
@@ -254,7 +276,11 @@ export default function LoginScreen() {
 
             <TouchableOpacity
               style={styles.switchButton}
-              onPress={() => setIsRegister(!isRegister)}
+              onPress={() => {
+                setIsRegister(!isRegister);
+                setPassword(""); // Bersihkan password saat switch
+              }}
+              disabled={loading}
             >
               <Text style={styles.switchText}>
                 {isRegister ? "Sudah punya akun? Login" : "Belum punya akun? Daftar"}
@@ -263,25 +289,21 @@ export default function LoginScreen() {
           </View>
         </KeyboardAvoidingView>
 
-        {/* LAPISAN GLITTER */}
         <FallingGlitters />
       </View>
-
     </ImageBackground>
   );
 }
 
 // ===== STYLES COQUETTE DENGAN PALET WARNA PREMIUM =====
 const styles = StyleSheet.create({
-  // ✅ MainContainer diubah menjadi background transparan (warnanya diambil dari foto)
   mainContainer: {
     flex: 1,
   },
 
-  // ✅ Lapisan overlay lembut agar konten terbaca
   overlayContainer: {
     flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.55)', // Putih transparan 55% agar estetik
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
   },
 
   emojiOverlay: {
@@ -346,9 +368,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 
-  // --- STYLE FONT TULISAN SAMBUNG ---
   title: {
-    fontFamily: Platform.OS === 'ios' ? 'SnellRoundhand' : 'serif', // Sekarang pakai font bawaan sistem agar tidak error
+    fontFamily: Platform.OS === 'ios' ? 'SnellRoundhand' : 'serif',
     fontSize: 44, 
     color: COLORS.wildRaspberry,
     textAlign: "center",
